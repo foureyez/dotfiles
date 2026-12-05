@@ -10,12 +10,12 @@ return {
     -- OR build from source, requires nightly: https://rust-lang.github.io/rustup/concepts/channels.html#working-with-nightly-rust
     -- build = 'cargo build --release',
 
-		opts = {
-			keymap = { preset = "super-tab" },
+    opts = {
+      keymap = { preset = "super-tab" },
 
-			appearance = {
-				nerd_font_variant = "mono",
-			},
+      appearance = {
+        nerd_font_variant = "mono",
+      },
 
       sources = {
         -- default = { "lsp", "path", "snippets", "buffer", "codeium" },
@@ -25,15 +25,15 @@ return {
         -- },
       },
 
-			fuzzy = { implementation = "prefer_rust_with_warning" },
+      fuzzy = { implementation = "prefer_rust_with_warning" },
 
-			-- experimental signature help support
-			signature = {
-				enabled = true,
-				window = {
-					show_documentation = false,
-				},
-			},
+      -- experimental signature help support
+      signature = {
+        enabled = true,
+        window = {
+          show_documentation = false,
+        },
+      },
 
       completion = {
         documentation = { auto_show = false },

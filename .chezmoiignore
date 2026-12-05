@@ -1,0 +1,11 @@
+README.md
+wallpapers
+
+{{- if eq .chezmoi.os "darwin" }}
+.config/hypr
+.config/i3
+.config/sway
+{{- else }}
+.config/aerospace
+.config/sketchybar
+{{- end }}

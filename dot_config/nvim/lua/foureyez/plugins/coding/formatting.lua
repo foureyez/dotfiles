@@ -10,7 +10,7 @@ return {
 				javascript = { "prettierd" },
 				typescript = { "prettierd" },
 				json = { "prettierd" },
-				toml = { "prettierd" },
+				toml = { "taplo" },
 				-- yaml = { "prettierd" },
 				css = { "prettierd" },
 				markdown = { "prettierd" },
@@ -21,11 +21,14 @@ return {
 				odin = { "odinfmt" },
 				swift = { "swift_format" },
 			},
-			format_on_save = {
+			format_on_save = function(bufnr)
+				-- go is formatted by the gopls BufWritePre autocmd in lspconfig.lua
+				if vim.bo[bufnr].filetype == "go" then
+					return
+				end
 				-- These options will be passed to conform.format()
-				timeout_ms = 500,
-				lsp_format = "fallback",
-			},
+				return { timeout_ms = 500, lsp_format = "fallback" }
+			end,
 			formatters = {
 				odinfmt = {
 					-- Change where to find the command if it isn't in your path.

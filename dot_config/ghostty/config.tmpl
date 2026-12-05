@@ -1,67 +1,45 @@
+{{- if eq .chezmoi.os "darwin" -}}
+theme = Gruvbox Dark Hard
+macos-option-as-alt = left
+{{- else -}}
 config-file = ?"~/.config/omarchy/current/theme/ghostty.conf"
+gtk-toolbar-style = flat
+{{- end }}
 
-# Config syntax crash course
-# ==========================
-# # The config file consists of simple key-value pairs,
-# # separated by equals signs.
-#
+# Font
 font-size = 13
-font-family = "" 
+font-family = ""
 font-family = CaskaydiaCove Nerd Font Mono
 adjust-cell-height = 5%
-
 
 # Window
 window-theme = ghostty
 window-padding-x = 6
 window-padding-y = 5
-confirm-close-surface=false
+confirm-close-surface = false
 resize-overlay = never
-gtk-toolbar-style = flat
 
 # window-decoration = none
 # macos-titlebar-style = hidden
 
 # Cursor styling
-cursor-style = "block"
+cursor-style = block
 cursor-style-blink = false
 
-# Cursor styling + SSH session terminfo
+# Keep block cursor at the prompt + SSH terminfo/env forwarding
 # (all shell integration options must be passed together)
-shell-integration-features = no-cursor,ssh-env
+shell-integration-features = no-cursor,ssh-env,ssh-terminfo
 
-# Slowdown mouse scrolling
+# Speed up mouse scrolling
 mouse-scroll-multiplier = 2
 
-#
-# # Spacing around the equals sign does not matter.
-# # All of these are identical:
-# key=value
-# key= value
-# key =value
-# key = value
-#
-# # Any line beginning with a # is a comment. It's not possible to put
-# # a comment after a config option, since it would be interpreted as a
-# # part of the value. For example, this will have a value of "#123abc":
-# background = #123abc
-#
-# # Empty values are used to reset config keys to default.
-# key =
-#
-# # Some config options have unique syntaxes for their value,
-# # which is explained in the docs for that config option.
-# # Just for example:
-# resize-overlay-duration = 4s 200ms
-#
-keybind = ctrl+t=new_tab
+# Tabs
 keybind = ctrl+shift+l=next_tab
 keybind = ctrl+shift+h=previous_tab
-keybind = ctrl+w=close_tab
-
 keybind = cmd+shift+l=next_tab
 keybind = cmd+shift+h=previous_tab
 
+# Use cmd as ctrl inside the terminal
 keybind = cmd+a=text:\x01
 keybind = cmd+b=text:\x02
 keybind = cmd+c=text:\x03
@@ -78,7 +56,6 @@ keybind = cmd+m=text:\x0D
 keybind = cmd+n=text:\x0E
 keybind = cmd+o=text:\x0F
 keybind = cmd+p=text:\x10
-keybind = cmd+q=text:\x11
 keybind = cmd+r=text:\x12
 keybind = cmd+s=text:\x13
 # Cmd+t creates a new tab in ghostty
@@ -86,6 +63,7 @@ keybind = cmd+s=text:\x13
 keybind = cmd+u=text:\x15
 # I'm using cmd+y with paste from macos
 # keybind = cmd+v=text:\x16
+# Cmd+w closes the tab in ghostty
 # keybind = cmd+w=text:\x17
 keybind = cmd+x=text:\x18
 keybind = cmd+y=text:\x19

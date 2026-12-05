@@ -8,3 +8,10 @@ source ~/.config/shell/alias
 # export PYENV_ROOT="$HOME/.pyenv"
 # [[ -d $PYENV_ROOT/bin ]] && export PATH="$PYENV_ROOT/bin:$PATH"
 # eval "$(pyenv init -)"
+
+export PATH=$PATH:~/personal/github/hist
+eval "$(hist init zsh)"
+# eval "$(atuin init zsh)"
+
+# Added by Windsurf
+export PATH="/Users/arawat/.codeium/windsurf/bin:$PATH"

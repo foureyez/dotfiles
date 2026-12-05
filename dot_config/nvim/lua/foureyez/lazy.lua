@@ -23,7 +23,7 @@ require("lazy").setup({
 }, {
   checker = {
     enabled = true,
-    notify = true,
+    notify = false, -- pending updates are shown in lualine
   },
   change_detection = {
     notify = true,

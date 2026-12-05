@@ -9,6 +9,8 @@ return {
 		{ "<leader>dr", function() require("dap").run_to_cursor() end, desc = "DAP run to cursor" },
 	},
 	dependencies = {
+		"rcarriga/nvim-dap-ui",
+		"theHamsta/nvim-dap-virtual-text",
 		-- { "igorlfs/nvim-dap-view", opts = {} },
 	},
 	config = function()

@@ -42,8 +42,12 @@ opt.clipboard:append("unnamedplus") -- use system clipboard as default register
 opt.splitright = true -- split vertical window to the right
 opt.splitbelow = true -- split horizontal window to the bottom
 
--- turn off swapfile
+-- turn off swapfile, keep persistent undo instead
 opt.swapfile = false
+opt.undofile = true
+
+opt.updatetime = 250
+opt.inccommand = "split" -- live preview of :s substitutions
 
 opt.scrolloff = 999 -- Cursor stays at the center
 opt.cmdheight = 0   --Hide commnadline
@@ -56,5 +60,5 @@ opt.foldcolumn = "0"
 opt.wrap = true
 
 vim.diagnostic.config({
-  virtual_text = true,
+  virtual_text = false, -- tiny-inline-diagnostic renders inline diagnostics
 })

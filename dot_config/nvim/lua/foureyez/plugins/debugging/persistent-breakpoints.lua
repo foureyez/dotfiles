@@ -1,6 +1,6 @@
 return {
 	"Weissle/persistent-breakpoints.nvim",
-	lazy = true,
+	event = "BufReadPost",
 	keys = {
 		{ "<leader>b", "<cmd>PBToggleBreakpoint<CR>", desc = "Toggle breakpoint" },
 		{ "<leader>dc", "<cmd>PBClearAllBreakpoints<CR>", desc = "Clear all breakpoints" },

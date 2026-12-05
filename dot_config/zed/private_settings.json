@@ -6,12 +6,9 @@
   "buffer_line_height": { "custom": 1.4 },
   "buffer_font_weight": 400,
   "buffer_font_features": {},
-  "theme": {
-    "mode": "system",
-    "light": "Gruvbox Dark Hard",
-    "dark": "Gruvbox Dark Hard"
-  },
+  "theme": "Gruvbox Dark Hard",
   "vim_mode": true,
+  "cursor_blink": false,
   "autosave": "on_focus_change",
   "relative_line_numbers": true,
   "vertical_scroll_margin": 15,
@@ -24,12 +21,6 @@
   "telemetry": {
     "metrics": false,
     "diagnostics": false
-  },
-  "agent": {
-    "default_model": {
-      "provider": "zed.dev",
-      "model": "claude-3-5-sonnet-latest"
-    }
   },
   "auto_update_extensions": {
     "odin": true
@@ -88,6 +79,13 @@
     "button": false
   },
   "go_to_definition_fallback": "none",
+  "lsp": {
+    "gopls": {
+      "initialization_options": {
+        "gofumpt": true
+      }
+    }
+  },
   "file_types": {
     "Helm": [
       "**/templates/**/*.yaml",

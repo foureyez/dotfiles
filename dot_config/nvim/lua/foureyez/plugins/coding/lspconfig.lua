@@ -91,7 +91,7 @@ return {
     event = { "BufReadPre", "BufNewFile" },
     opts = {
       diagnostics = {
-        virtual_text = true, -- False so that inline diagnostics plugin will create its own virtual text
+        virtual_text = false, -- False so that inline diagnostics plugin will create its own virtual text
       },
       capabilities = {
         workspace = {

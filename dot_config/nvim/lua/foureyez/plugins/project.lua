@@ -46,8 +46,10 @@ return {
     config = function()
       require("project_switcher").setup({
         roots = {
-          "~/workspace/*",
-          "~/personal_workspace/*",
+          "~/workspace",
+          "~/personal_workspace",
+          "~/personal/github",
+          "~/personal/gitlab",
           "~/.local/share/chezmoi",
         },
         recursive = true,
