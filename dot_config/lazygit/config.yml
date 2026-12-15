@@ -1,12 +1,9 @@
 services:
   "bitbucket.corp.zscaler.com:7999": "bitbucketServer:bitbucket.corp.zscaler.com"
   "gitlab.corp.zscaler.com": "gitlab:gitlab.corp.zscaler.com"
-
 notARepository: "quit"
-
 os:
   editPreset: "nvim"
-
 gui:
   border: single
   theme:
@@ -29,6 +26,5 @@ gui:
       - "#cad3f5"
     searchingActiveBorderColor:
       - "#eed49f"
-
-  authorColors:
-    "*": "#b7bdf8"
+    authorColors:
+      "*": "#b7bdf8"

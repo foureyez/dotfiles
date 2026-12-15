@@ -9,9 +9,12 @@ source ~/.config/shell/alias
 # [[ -d $PYENV_ROOT/bin ]] && export PATH="$PYENV_ROOT/bin:$PATH"
 # eval "$(pyenv init -)"
 
-export PATH=$PATH:~/personal/github/hist
+export PATH=$PATH:~/workspace/github/hist
 eval "$(hist init zsh)"
 # eval "$(atuin init zsh)"
 
 # Added by Windsurf
 export PATH="$HOME/.codeium/windsurf/bin:$PATH"
+
+# opencode
+export PATH="$HOME/.opencode/bin:$PATH"
