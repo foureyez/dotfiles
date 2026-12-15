@@ -47,6 +47,8 @@ return {
       require("project_switcher").setup({
         roots = {
           "~/workspace",
+          "~/workspace/github",
+          "~/workspace/gitlab",
           "~/personal_workspace",
           "~/personal/github",
           "~/personal/gitlab",
