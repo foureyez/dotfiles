@@ -42,7 +42,7 @@ return {
     keys = {
       { "<leader>;", "<cmd>ProjectSwitch<CR>", desc = "Project picker" },
     },
-    cmd = { "ProjectSwitch", "DiscoverProject", "DiscoverProjects" },
+    cmd = { "ProjectSwitch", "ProjectDiscover" },
     config = function()
       require("project_switcher").setup({
         roots = {

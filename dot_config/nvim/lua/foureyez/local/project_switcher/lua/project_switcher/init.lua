@@ -21,7 +21,12 @@ local config = vim.deepcopy(defaults)
 local projects_cache = nil
 
 local function normalize(path)
-  return vim.fs.normalize(vim.fn.expand(path))
+  return vim.fs.normalize(path)
+end
+
+local function realpath(path)
+  local normalized = normalize(path)
+  return vim.uv.fs_realpath(normalized) or normalized
 end
 
 local function has_marker(path)
@@ -59,46 +64,43 @@ local function session_dir()
 end
 
 local function session_file_for(path)
-  local normalized = normalize(path)
-  local escaped = normalized:gsub("[/\\:]", "%%")
+  local escaped = realpath(path):gsub("[/\\:]", "%%")
   return session_dir() .. "/" .. escaped .. ".vim"
 end
 
 local function save_session_for(path)
-  if not path or path == "" then
-    return
-  end
-
-  local normalized = normalize(path)
-  if vim.fn.isdirectory(normalized) ~= 1 then
+  if not path or path == "" or vim.fn.isdirectory(path) ~= 1 then
     return
   end
 
   vim.fn.mkdir(session_dir(), "p")
-  vim.cmd("silent! mksession! " .. vim.fn.fnameescape(session_file_for(normalized)))
+  local sessionoptions = vim.o.sessionoptions
+  vim.opt.sessionoptions:remove({ "terminal", "blank" })
+  vim.cmd("silent! mksession! " .. vim.fn.fnameescape(session_file_for(path)))
+  vim.o.sessionoptions = sessionoptions
 end
 
-local function path_is_under(path, root)
-  if path == root then
-    return true
-  end
-  local root_prefix = root
-  if root_prefix:sub(-1) ~= "/" then
-    root_prefix = root_prefix .. "/"
-  end
-  return path:sub(1, #root_prefix) == root_prefix
-end
-
-local function has_project_buffers(project_root)
-  for _, buf in ipairs(vim.fn.getbufinfo({ buflisted = 1 })) do
-    if buf.name ~= "" then
-      local buf_path = normalize(buf.name)
-      if path_is_under(buf_path, project_root) then
-        return true
-      end
+local function modified_buffers()
+  local names = {}
+  for _, buf in ipairs(vim.fn.getbufinfo({ bufmodified = 1 })) do
+    if vim.bo[buf.bufnr].buftype == "" then
+      table.insert(names, buf.name ~= "" and vim.fn.fnamemodify(buf.name, ":~:.") or "[No Name]")
     end
   end
-  return false
+  return names
+end
+
+local function wipe_file_buffers()
+  for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+    if
+      vim.api.nvim_buf_is_valid(buf)
+      and vim.bo[buf].buflisted
+      and vim.bo[buf].buftype == ""
+      and not vim.bo[buf].modified
+    then
+      pcall(vim.api.nvim_buf_delete, buf, {})
+    end
+  end
 end
 
 local function load_session_for(path)
@@ -106,15 +108,9 @@ local function load_session_for(path)
     return
   end
 
-  local normalized = normalize(path)
-  local session_file = session_file_for(normalized)
+  local session_file = session_file_for(path)
   if vim.fn.filereadable(session_file) == 1 then
     vim.cmd("silent! source " .. vim.fn.fnameescape(session_file))
-  end
-
-  if not has_project_buffers(normalized) then
-    vim.cmd("silent! %bwipeout!")
-    vim.cmd("enew")
   end
 end
 
@@ -134,40 +130,50 @@ local function pad_left(text, width)
   return string.rep(" ", delta) .. text
 end
 
-local function truncate_left(text, max_width)
+local ellipsis = "…"
+
+local function truncate(text, max_width, from_left)
   if max_width <= 0 then
     return ""
   end
   if vim.fn.strdisplaywidth(text) <= max_width then
     return text
   end
-  if max_width == 1 then
-    return "…"
+  local ellipsis_width = vim.fn.strdisplaywidth(ellipsis)
+  if max_width <= ellipsis_width then
+    return string.rep(".", max_width)
   end
 
+  local keep = max_width - ellipsis_width
   local char_count = vim.fn.strchars(text)
-  local keep = max_width - 1
-  for start_char = char_count - 1, 0, -1 do
-    local tail = vim.fn.strcharpart(text, start_char)
-    if vim.fn.strdisplaywidth(tail) > keep then
-      return "…" .. vim.fn.strcharpart(text, start_char + 1)
+  for len = char_count - 1, 0, -1 do
+    local part = from_left and vim.fn.strcharpart(text, char_count - len) or vim.fn.strcharpart(text, 0, len)
+    if vim.fn.strdisplaywidth(part) <= keep then
+      return from_left and ellipsis .. part or part .. ellipsis
     end
   end
-  return "…" .. text
+  return ellipsis
+end
+
+local function fzf_lua_width()
+  local ok, fzf_config = pcall(require, "fzf-lua.config")
+  local winopts = ok and fzf_config.globals and fzf_config.globals.winopts
+  return type(winopts) == "table" and winopts.width or nil
 end
 
 local function picker_content_width()
   local win_width = config.picker and config.picker.winopts and config.picker.winopts.width
-  local columns = vim.o.columns
-  if type(win_width) == "number" then
-    if win_width > 0 and win_width <= 1 then
-      return math.floor(columns * win_width)
-    end
-    if win_width > 1 then
-      return math.floor(win_width)
-    end
+  if type(win_width) ~= "number" or win_width <= 0 then
+    win_width = fzf_lua_width()
   end
-  return math.floor(columns * 0.8)
+  if type(win_width) ~= "number" or win_width <= 0 then
+    win_width = 0.8
+  end
+  local columns = vim.o.columns
+  if win_width <= 1 then
+    return math.floor(columns * win_width)
+  end
+  return math.min(math.floor(win_width), columns)
 end
 
 local function scan_projects()
@@ -175,10 +181,11 @@ local function scan_projects()
   local seen = {}
 
   local function add_project(path, root)
-    if seen[path] then
+    local key = realpath(path)
+    if seen[key] then
       return
     end
-    seen[path] = true
+    seen[key] = true
     table.insert(projects, {
       name = vim.fs.basename(path),
       path = path,
@@ -192,10 +199,14 @@ local function scan_projects()
     end
 
     for name, entry_type in vim.fs.dir(dir) do
+      local path = dir .. "/" .. name
+      if entry_type ~= "directory" and entry_type ~= "file" then
+        local stat = vim.uv.fs_stat(path)
+        entry_type = stat and stat.type
+      end
       if entry_type == "directory" then
         local hidden = name:sub(1, 1) == "."
         if config.include_hidden or not hidden then
-          local path = dir .. "/" .. name
           if has_marker(path) then
             add_project(path, root)
           elseif config.recursive then
@@ -218,10 +229,11 @@ local function scan_projects()
   end
 
   table.sort(projects, function(a, b)
-    if a.name == b.name then
+    local an, bn = a.name:lower(), b.name:lower()
+    if an == bn then
       return a.path < b.path
     end
-    return a.name < b.name
+    return an < bn
   end)
 
   return projects
@@ -255,14 +267,32 @@ function M.switch(project_path)
   end
 
   local from = vim.fn.getcwd()
+  if realpath(from) == realpath(target) then
+    vim.notify("project_switcher: already in " .. target, vim.log.levels.INFO)
+    return
+  end
+
+  local sessions = config.session and config.session.enabled
+  if sessions then
+    local modified = modified_buffers()
+    if #modified > 0 then
+      vim.notify(
+        "project_switcher: save or discard changes before switching:\n" .. table.concat(modified, "\n"),
+        vim.log.levels.WARN
+      )
+      return
+    end
+  end
+
   local ctx = { from = from, to = target }
 
   run_hook("before_switch", ctx)
-  if config.session and config.session.enabled then
+  if sessions then
     save_session_for(from)
+    wipe_file_buffers()
   end
   vim.cmd("cd " .. vim.fn.fnameescape(target))
-  if config.session and config.session.enabled then
+  if sessions then
     load_session_for(target)
   end
   run_hook("after_switch", ctx)
@@ -277,39 +307,44 @@ function M.pick()
     return
   end
 
-  local max_name_width = 0
-  for _, project in ipairs(projects) do
+  local max_name_width, max_path_width = 0, 0
+  local display_paths = {}
+  for i, project in ipairs(projects) do
+    display_paths[i] = vim.fn.fnamemodify(project.path, ":~")
     max_name_width = math.max(max_name_width, vim.fn.strdisplaywidth(project.name))
+    max_path_width = math.max(max_path_width, vim.fn.strdisplaywidth(display_paths[i]))
   end
 
   local separator = "  "
   local chrome_padding = 6
-  local content_width = math.max(20, picker_content_width() - chrome_padding)
-  local path_col_width = math.max(1, content_width - max_name_width - vim.fn.strdisplaywidth(separator))
+  local content_width = math.max(1, picker_content_width() - chrome_padding)
+  local separator_width = vim.fn.strdisplaywidth(separator)
+  local name_col_width = math.min(max_name_width, math.max(8, math.floor(content_width * 0.4)))
+  local path_col_width = math.min(max_path_width, math.max(0, content_width - name_col_width - separator_width))
 
   local lines = {}
-  for _, project in ipairs(projects) do
-    local name_col = "\27[1m" .. pad_right(project.name, max_name_width) .. "\27[0m"
-    local clipped_path = truncate_left(project.path, path_col_width)
-    local path_col = pad_left(clipped_path, path_col_width)
-    local line = string.format("%s\t%s\t%s", name_col, path_col, project.path)
-    table.insert(lines, line)
+  for i, project in ipairs(projects) do
+    local name = pad_right(truncate(project.name, name_col_width, false), name_col_width)
+    local display = "\27[1m" .. name .. "\27[0m"
+    if path_col_width > 0 then
+      display = display .. separator .. pad_left(truncate(display_paths[i], path_col_width, true), path_col_width)
+    end
+    table.insert(lines, project.path .. "\t" .. display)
   end
 
   local picker_opts = vim.tbl_deep_extend("force", {
     prompt = "Projects> ",
     fzf_opts = {
-      ["--ansi"] = "",
+      ["--ansi"] = true,
       ["--delimiter"] = "\t",
-      ["--with-nth"] = "1,2",
+      ["--with-nth"] = "2..",
     },
     actions = {
       ["default"] = function(selected)
         if not selected or #selected == 0 then
           return
         end
-        local fields = vim.split(selected[1], "\t", { plain = true })
-        local selected_path = fields[3]
+        local selected_path = vim.split(selected[1], "\t", { plain = true })[1]
         if not selected_path or selected_path == "" then
           return
         end
@@ -335,8 +370,9 @@ function M.setup(opts)
     nargs = "?",
     complete = function(arglead)
       local items = {}
+      local lead = normalize(arglead)
       for _, project in ipairs(ensure_projects_cache()) do
-        if arglead == "" or project.path:find(arglead, 1, true) then
+        if arglead == "" or project.path:find(lead, 1, true) or project.name:find(arglead, 1, true) then
           table.insert(items, project.path)
         end
       end
