@@ -1,4 +1,4 @@
-# Default config for sway
+# Default config for i3
 #
 # Copy this to ~/.config/sway/config and edit it to your liking.
 #
@@ -59,7 +59,7 @@ bindsym $mod+semicolon exec $menu
 bindsym $mod+Shift+c reload
 
 # Exit sway (logs you out of your Wayland session)
-bindsym $mod+Shift+q exec i3 exit
+bindsym $mod+Shift+q exec i3-msg exit
 bindsym $mod+Shift+semicolon --no-startup-id i3exit lock, mode "default" 
 
 #
