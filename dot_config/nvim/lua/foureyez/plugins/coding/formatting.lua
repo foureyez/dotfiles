@@ -18,25 +18,17 @@ return {
 				-- go formatting handled by lspconfig BufWritePre autocmd (organizeImports + format)
 				-- proto = { "protols" }, --Default formatting not inline with work files, disabling
 				rust = { "rustfmt" },
-				odin = { "odinfmt" },
 				swift = { "swift_format" },
 			},
 			format_on_save = function(bufnr)
 				-- go is formatted by the gopls BufWritePre autocmd in lspconfig.lua
-				if vim.bo[bufnr].filetype == "go" then
+				-- odin is hand-formatted; no autoformat (neither odinfmt nor LSP fallback)
+				if vim.bo[bufnr].filetype == "go" or vim.bo[bufnr].filetype == "odin" then
 					return
 				end
 				-- These options will be passed to conform.format()
 				return { timeout_ms = 500, lsp_format = "fallback" }
 			end,
-			formatters = {
-				odinfmt = {
-					-- Change where to find the command if it isn't in your path.
-					command = "odinfmt",
-					args = { "-stdin" },
-					stdin = true,
-				},
-			},
 		})
 	end,
 }
